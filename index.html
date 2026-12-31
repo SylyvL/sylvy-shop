@@ -5277,6 +5277,123 @@ body.owner-mode .sale-owner .icon-btn {
 
 body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
 
+/* ============================================================
+   开屏 · 居中磨砂透明卡片 / 三栏直达
+   ============================================================ */
+.splash-nav-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 14;
+  width: min(560px, calc(100vw - 64px));
+  padding: 26px 24px 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, .38);
+  background: rgba(44, 28, 18, .26);
+  box-shadow: 0 24px 64px rgba(24, 14, 8, .30), inset 0 1px 0 rgba(255, 255, 255, .26);
+  -webkit-backdrop-filter: blur(16px) saturate(1.18);
+  backdrop-filter: blur(16px) saturate(1.18);
+  text-align: center;
+  color: #FFF9EF;
+}
+.splash-nav-kicker {
+  margin: 0 0 10px;
+  font-family: var(--v7-sans);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: rgba(255, 249, 239, .78);
+}
+.splash-nav-title {
+  margin: 0 0 20px;
+  font-family: var(--v7-serif);
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: .12em;
+  color: #FFF9EF;
+  text-shadow: 0 2px 14px rgba(20, 12, 6, .28);
+}
+.splash-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.splash-nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 108px;
+  padding: 14px 8px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 20px;
+  background: rgba(255, 249, 239, .08);
+  color: #FFF9EF;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .2s ease, border-color .2s ease, transform .2s var(--ease-spring), box-shadow .2s ease;
+}
+.splash-nav-btn:hover {
+  background: rgba(255, 249, 239, .18);
+  border-color: rgba(255, 255, 255, .48);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(20, 12, 6, .22);
+}
+.splash-nav-btn:active {
+  transform: translateY(1px) scale(.985);
+  background: rgba(255, 249, 239, .22);
+}
+.splash-nav-btn:focus-visible {
+  outline: 3px solid #FFF9EF;
+  outline-offset: 3px;
+}
+.splash-nav-cn {
+  font-family: var(--v7-serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: .14em;
+  text-indent: .14em;
+}
+.splash-nav-en {
+  font-family: var(--v7-sans);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .20em;
+  text-transform: uppercase;
+  color: rgba(255, 249, 239, .72);
+}
+
+@media (max-width: 720px) {
+  .splash-nav-card {
+    width: min(440px, calc(100vw - 32px));
+    padding: 20px 14px 16px;
+    border-radius: 24px;
+  }
+  .splash-nav-kicker { margin-bottom: 7px; font-size: 8px; }
+  .splash-nav-title { margin-bottom: 14px; font-size: 24px; }
+  .splash-nav-grid { gap: 7px; }
+  .splash-nav-btn { min-height: 86px; padding: 11px 6px; border-radius: 17px; gap: 5px; }
+  .splash-nav-cn { font-size: 21px; }
+  .splash-nav-en { font-size: 8px; }
+}
+@media (max-width: 380px) {
+  .splash-nav-card { padding: 16px 10px 12px; }
+  .splash-nav-title { margin-bottom: 10px; font-size: 21px; }
+  .splash-nav-btn { min-height: 76px; }
+  .splash-nav-cn { font-size: 19px; }
+}
+@media (max-height: 600px) {
+  .splash-nav-card { padding: 14px 16px 13px; }
+  .splash-nav-kicker { display: none; }
+  .splash-nav-title { margin-bottom: 10px; font-size: 22px; }
+  .splash-nav-btn { min-height: 72px; }
+}
+
 
 </style>
 </head>
@@ -5308,7 +5425,24 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
     <span class="splash-brand">特调杂货铺</span>
     <span class="splash-tag">SPECIAL BLEND · 今日营业</span>
   </div>
-    <button class="splash-skip splash-enter" id="splashSkip" type="button">直接进店 →</button>
+    <section class="splash-nav-card" aria-labelledby="splashNavTitle">
+    <p class="splash-nav-kicker">SPECIAL BLEND · 快速入店</p>
+    <h2 class="splash-nav-title" id="splashNavTitle">想看什么？</h2>
+    <div class="splash-nav-grid">
+      <button class="splash-nav-btn" type="button" data-splash-tab="services">
+        <span class="splash-nav-cn">业务</span>
+        <span class="splash-nav-en">Menu</span>
+      </button>
+      <button class="splash-nav-btn" type="button" data-splash-tab="queue">
+        <span class="splash-nav-cn">排单</span>
+        <span class="splash-nav-en">Queue</span>
+      </button>
+      <button class="splash-nav-btn" type="button" data-splash-tab="sale">
+        <span class="splash-nav-cn">待售</span>
+        <span class="splash-nav-en">Sale</span>
+      </button>
+    </div>
+  </section>
 </div>
 
 <!-- ===== 内联 SVG 图形库 ===== -->
@@ -8557,7 +8691,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     } catch (e) {}
 
     var book = doc.getElementById('splashBook');
-    var skip = doc.getElementById('splashSkip');
+    var splashTabs = doc.querySelectorAll('[data-splash-tab]');
     var opened = false;
 
     function enterShop(event) {
@@ -8567,7 +8701,17 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
       finishSplash();
     }
 
-    if (skip) skip.addEventListener('click', enterShop);
+    Array.prototype.forEach.call(splashTabs, function (btn) {
+      btn.addEventListener('click', function (event) {
+        if (event) event.stopPropagation();
+        if (!splash || splash.hidden) return;
+        opened = true;
+        finishSplash();
+        var tab = btn.getAttribute('data-splash-tab');
+        var target = doc.querySelector('.nav-tab[data-tab="' + tab + '"]') || doc.querySelector('[data-tab="' + tab + '"]');
+        if (target) target.click();
+      });
+    });
     doc.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && splash && !splash.hidden) enterShop(event);
     });
