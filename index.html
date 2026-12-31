@@ -3466,7 +3466,7 @@ body {
 .mobile-tabbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* ============================================================
-   卡片 01 · 业务（鼠鼠的技能 / 我的）
+   卡片 01 · 业务（熊仔的技能 / 我的）
    ============================================================ */
 .page-services .price-sheet {
   gap: 10px;
@@ -5394,6 +5394,92 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
   .splash-nav-btn { min-height: 72px; }
 }
 
+/* ============================================================
+   排单 · 双头像 + 空闲中气泡
+   ============================================================ */
+.queue-people {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  padding: 2px 4px 8px;
+}
+.queue-person {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 82px;
+}
+.queue-person-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 27px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--v7-line-strong);
+  background: var(--v7-paper);
+  box-shadow: 0 6px 14px rgba(63, 42, 29, .10);
+  color: var(--v7-ink);
+  font-family: var(--v7-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .10em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(5px) scale(.94);
+  transition: opacity .25s ease, transform .25s cubic-bezier(.16, 1, .3, 1);
+  pointer-events: none;
+}
+.queue-person-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: var(--v7-paper);
+  border-right: 1px solid var(--v7-line-strong);
+  border-bottom: 1px solid var(--v7-line-strong);
+  transform: translateX(-50%) rotate(45deg);
+  border-bottom-right-radius: 2px;
+}
+.queue-people.is-idle .queue-person-bubble {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.queue-person-avatar {
+  width: 72px !important;
+  height: 72px !important;
+  border: 1px solid var(--v7-line) !important;
+  box-shadow: 0 8px 18px rgba(63, 42, 29, .12) !important;
+  background-color: #f6e3cf;
+}
+.queue-person-avatar.persona-avatar-mouse {
+  background-position: center;
+  background-size: cover;
+}
+.queue-person-name {
+  font-family: var(--v7-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-indent: .12em;
+  color: var(--v7-ink);
+}
+
+@media (max-width: 720px) {
+  .queue-people { gap: 22px; padding: 0 2px 2px; }
+  .queue-person { min-width: 76px; }
+  .queue-person-avatar { width: 62px !important; height: 62px !important; }
+  .queue-person-name { font-size: 13px; }
+  .queue-person-bubble { height: 25px; font-size: 10px; }
+}
+
 
 </style>
 </head>
@@ -5528,7 +5614,7 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
 </div>
 
 <main id="main">
-  <!-- 卡片 01 · 业务（鼠鼠的技能 / 我的） -->
+  <!-- 卡片 01 · 业务（熊仔的技能 / 我的） -->
   <section class="page page-services" data-page="services" id="page-services" aria-labelledby="servicesTitle">
     <div class="page-inner">
       <div class="price-sheet">
@@ -5538,7 +5624,7 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
           </div>
           <p class="pm-sub" id="servicesSub"></p>
         </header>
-        <div class="persona-switch" id="personaSwitch" role="group" aria-label="选择鼠鼠或夏安"></div>
+        <div class="persona-switch" id="personaSwitch" role="group" aria-label="选择熊仔或夏安"></div>
         <div class="filter-row" id="filterRow" role="group" aria-label="按分类筛选业务"></div>
         <div class="menu-board">
           <div class="svc-grid" id="servicesList"></div>
@@ -5562,7 +5648,18 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
         </div>
       </header>
       <div class="queue-stage">
-        <div class="queue-illustration" aria-hidden="true"></div>
+        <div class="queue-people" id="queuePeople" role="group" aria-label="当前接单状态">
+          <div class="queue-person">
+            <span class="queue-person-bubble" aria-hidden="true">空闲中</span>
+            <span class="persona-avatar persona-avatar-mouse queue-person-avatar" aria-hidden="true"></span>
+            <span class="queue-person-name">熊仔</span>
+          </div>
+          <div class="queue-person">
+            <span class="queue-person-bubble" aria-hidden="true">空闲中</span>
+            <span class="persona-avatar persona-avatar-me queue-person-avatar" id="queueMeAvatar" aria-hidden="true"></span>
+            <span class="queue-person-name">夏安</span>
+          </div>
+        </div>
         <div class="queue-board">
           <div class="queue-list" id="queueList"></div>
         </div>
@@ -5654,7 +5751,7 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
 <input type="file" id="importFile" accept=".json,application/json" hidden="">
 
 
-<script>window.SYLVY_SHOP_DATA = {"schema":5,"shop":{"name":"特调杂货铺","en":"TE DIAO GROCERY","kicker":"声音 · 文字 · 小灵感","isOpen":true,"qq":"3143558330","avatar":"data:image/jpeg;base64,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","heroTitle":"声音与文字小铺","notice":"价格都写在菜单里啦；下载、转档先确认平台与时长，长视频和音频不接，六爻纯属娱乐。"},"categories":[{"id":"sound","name":"声音后期","color":"pink"},{"id":"writing","name":"词曲创作","color":"butter"},{"id":"fun","name":"玄学娱乐","color":"lilac"}],"services":[{"id":"s_mp3_download","categoryId":"sound","name":"MP3 下载","price":"2r","unit":"首","description":"各种音源的 MP3 都帮你找，冷门曲目先问一声再确认。","tags":["MP3","音源","找歌"],"icon":"download","badge":"1r","leadTime":"先确认音源"},{"id":"s_video_download","categoryId":"sound","name":"视频下载","price":"3r / 5r","unit":"条","description":"3 分钟内 2r，5 分钟内 4r；长视频和音频不接。","tags":["3分钟内","5分钟内","不接长视频"],"icon":"download","badge":"按时长","leadTime":"先报时长"},{"id":"s_video_to_mp3","categoryId":"sound","name":"视频转 MP3","price":"1r","unit":"条","description":"把视频里的声音转成 MP3，发来文件或链接即可。","tags":["转MP3","提取音频","视频"],"icon":"wave","badge":"","leadTime":"发文件或链接"},{"id":"s_accompaniment","categoryId":"sound","name":"伴奏下载","price":"2r","unit":"首","description":"帮你找伴奏并下载，版本和音质先确认。","tags":["伴奏","下载","找伴奏"],"icon":"download","badge":"","leadTime":"先确认版本"},{"id":"s_vocal_remove","categoryId":"sound","name":"MP3 去人声","price":"5r","unit":"首","description":"把 MP3 里的人声去掉，留下伴奏；原曲质量会影响效果。","tags":["去人声","伴奏","提取"],"icon":"wave","badge":"","leadTime":"发音频确认"},{"id":"s_stems_pack","categoryId":"sound","name":"伴奏 + 纯人声","price":"8r","unit":"套","description":"一次导出伴奏和纯人声两条音轨，适合二创或练习。","tags":["纯人声","伴奏","双音轨"],"icon":"wave","badge":"组合价","leadTime":"发音频确认"},{"id":"s_mix_tune","categoryId":"sound","name":"混音修对","price":"35r","unit":"首","description":"人声修音准、节奏对齐再混音，分轨情况先聊。","tags":["修音","对轨","混音"],"icon":"wave","badge":"35r/首","leadTime":"先看分轨"},{"id":"s_clip","categoryId":"sound","name":"音乐剪辑","price":"按需报价","unit":"单","description":"铃声、片段、卡点或氛围版剪辑，按你想要的长度和感觉来。","tags":["片段","铃声","卡点"],"icon":"scissors","badge":"人气","leadTime":"聊后确认档期"},{"id":"s_compose","categoryId":"writing","name":"作曲 / 填曲","price":"70r 起","unit":"首","description":"填曲 70r/首；先词后曲、先曲后词 90r/首，含 MIDI + V 家试听 + 词格。","tags":["词曲","90r","填曲","70r"],"icon":"music","badge":"有作品","leadTime":"先定词曲顺序"},{"id":"s_vocal_demo","categoryId":"writing","name":"【暂时不接】人声范唱","price":"180r","unit":"首","description":"在词曲基础上做人声范唱，可讨论修改 5 次。\n暂时不接!","tags":["范唱","修改","5","次"],"icon":"music","badge":"改 5 次","leadTime":"先确认调性音域"},{"id":"s_lyrics","categoryId":"writing","name":"作词 / 填词","price":"80r 起","unit":"首","description":"作词 / 填词 80r/首；全词 120r；连词无偿。","tags":["作词","填词","全词","120r"],"icon":"pen","badge":"有作品","leadTime":"先聊字数与用途"},{"id":"s_grid","categoryId":"writing","name":"扒词格","price":"15r 起","unit":"首","description":"外语 / 哼唱 20r/首；旋律人声 15r/首，先发音频确认。","tags":["外语 / 哼唱 20r","旋律人声 15r","扒词格"],"icon":"grid","badge":"","leadTime":"先发音频确认"},{"id":"s_dynamic_lyrics","categoryId":"writing","name":"动态歌词 / KRC","price":"10r 起","unit":"首","description":"动态歌词制作 10r/首；KRC 25r。","tags":["动态歌词 10r","KRC 25r","歌词"],"icon":"sparkle","badge":"KRC 25r","leadTime":"先发歌词与音频"},{"id":"s_naming","categoryId":"fun","name":"八字取名字（不看事）","price":"9.9","unit":"次","description":"只做八字取名字，不看事；先聊姓氏、偏好和风格，想要综合平衡还是极端补一样，或者我来分析。","tags":["八字","取名","不看事"],"icon":"sparkle","badge":"只看取名","leadTime":"先聊取名需求"},{"id":"s_liuyao","categoryId":"fun","name":"鼠鼠帮你算六爻","price":"免费","unit":"次","description":"点「问一卦」摇六爻，鼠鼠给你一句轻松解读，纯属娱乐。","tags":["六爻","免费","娱乐"],"icon":"moon","badge":"娱乐免费","leadTime":"随时来一卦"}],"works":[{"id":"w_song_1931624658","title":"城翊｜底牌","tag":"作词","audio":"","link":"https://music.163.com/#/song?id=1931624658","desc":"往期作词作品，点「看作品」收听。"},{"id":"w_song_3385824232","title":"青春赞歌（Chinese Ver.）","tag":"作词","audio":"","link":"https://music.163.com/#/song?id=3385824232","desc":"往期作词作品，点「看作品」收听。"},{"id":"w_song_3465310827","title":"锦堂秋","tag":"作曲","audio":"","link":"https://music.163.com/#/song?id=3465310827","desc":"往期作曲作品，点「看作品」收听。"},{"id":"w_song_3474631471","title":"旧宅谣","tag":"作曲","audio":"","link":"https://music.163.com/#/song?id=3474631471","desc":"往期作曲作品，点「看作品」收听。"},{"id":"w_yaojin_music","title":"曜槿Solva · 网易云音乐","tag":"主页","audio":"","link":"https://music.163.com/#/artist?id=47606862","desc":"50 首歌曲 · 24 张专辑，慢慢听。"}],"queue":[{"id":"q_3","client":"lo","priority":1,"orderedAt":"","createdAt":1,"note":"后期","status":"done"},{"id":"q_my8v1ecygy5x","client":"QIao","priority":2,"orderedAt":"","createdAt":1798653789919,"note":"日语词","status":"done"}],"saleItems":[]};
+<script>window.SYLVY_SHOP_DATA = {"schema":5,"shop":{"name":"特调杂货铺","en":"TE DIAO GROCERY","kicker":"声音 · 文字 · 小灵感","isOpen":true,"qq":"3143558330","avatar":"data:image/jpeg;base64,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","heroTitle":"声音与文字小铺","notice":"价格都写在菜单里啦；下载、转档先确认平台与时长，长视频和音频不接，六爻纯属娱乐。"},"categories":[{"id":"sound","name":"声音后期","color":"pink"},{"id":"writing","name":"词曲创作","color":"butter"},{"id":"fun","name":"玄学娱乐","color":"lilac"}],"services":[{"id":"s_mp3_download","categoryId":"sound","name":"MP3 下载","price":"2r","unit":"首","description":"各种音源的 MP3 都帮你找，冷门曲目先问一声再确认。","tags":["MP3","音源","找歌"],"icon":"download","badge":"1r","leadTime":"先确认音源"},{"id":"s_video_download","categoryId":"sound","name":"视频下载","price":"3r / 5r","unit":"条","description":"3 分钟内 2r，5 分钟内 4r；长视频和音频不接。","tags":["3分钟内","5分钟内","不接长视频"],"icon":"download","badge":"按时长","leadTime":"先报时长"},{"id":"s_video_to_mp3","categoryId":"sound","name":"视频转 MP3","price":"1r","unit":"条","description":"把视频里的声音转成 MP3，发来文件或链接即可。","tags":["转MP3","提取音频","视频"],"icon":"wave","badge":"","leadTime":"发文件或链接"},{"id":"s_accompaniment","categoryId":"sound","name":"伴奏下载","price":"2r","unit":"首","description":"帮你找伴奏并下载，版本和音质先确认。","tags":["伴奏","下载","找伴奏"],"icon":"download","badge":"","leadTime":"先确认版本"},{"id":"s_vocal_remove","categoryId":"sound","name":"MP3 去人声","price":"5r","unit":"首","description":"把 MP3 里的人声去掉，留下伴奏；原曲质量会影响效果。","tags":["去人声","伴奏","提取"],"icon":"wave","badge":"","leadTime":"发音频确认"},{"id":"s_stems_pack","categoryId":"sound","name":"伴奏 + 纯人声","price":"8r","unit":"套","description":"一次导出伴奏和纯人声两条音轨，适合二创或练习。","tags":["纯人声","伴奏","双音轨"],"icon":"wave","badge":"组合价","leadTime":"发音频确认"},{"id":"s_mix_tune","categoryId":"sound","name":"混音修对","price":"35r","unit":"首","description":"人声修音准、节奏对齐再混音，分轨情况先聊。","tags":["修音","对轨","混音"],"icon":"wave","badge":"35r/首","leadTime":"先看分轨"},{"id":"s_clip","categoryId":"sound","name":"音乐剪辑","price":"按需报价","unit":"单","description":"铃声、片段、卡点或氛围版剪辑，按你想要的长度和感觉来。","tags":["片段","铃声","卡点"],"icon":"scissors","badge":"人气","leadTime":"聊后确认档期"},{"id":"s_compose","categoryId":"writing","name":"作曲 / 填曲","price":"70r 起","unit":"首","description":"填曲 70r/首；先词后曲、先曲后词 90r/首，含 MIDI + V 家试听 + 词格。","tags":["词曲","90r","填曲","70r"],"icon":"music","badge":"有作品","leadTime":"先定词曲顺序"},{"id":"s_vocal_demo","categoryId":"writing","name":"【暂时不接】人声范唱","price":"180r","unit":"首","description":"在词曲基础上做人声范唱，可讨论修改 5 次。\n暂时不接!","tags":["范唱","修改","5","次"],"icon":"music","badge":"改 5 次","leadTime":"先确认调性音域"},{"id":"s_lyrics","categoryId":"writing","name":"作词 / 填词","price":"80r 起","unit":"首","description":"作词 / 填词 80r/首；全词 120r；连词无偿。","tags":["作词","填词","全词","120r"],"icon":"pen","badge":"有作品","leadTime":"先聊字数与用途"},{"id":"s_grid","categoryId":"writing","name":"扒词格","price":"15r 起","unit":"首","description":"外语 / 哼唱 20r/首；旋律人声 15r/首，先发音频确认。","tags":["外语 / 哼唱 20r","旋律人声 15r","扒词格"],"icon":"grid","badge":"","leadTime":"先发音频确认"},{"id":"s_dynamic_lyrics","categoryId":"writing","name":"动态歌词 / KRC","price":"10r 起","unit":"首","description":"动态歌词制作 10r/首；KRC 25r。","tags":["动态歌词 10r","KRC 25r","歌词"],"icon":"sparkle","badge":"KRC 25r","leadTime":"先发歌词与音频"},{"id":"s_naming","categoryId":"fun","name":"八字取名字（不看事）","price":"9.9","unit":"次","description":"只做八字取名字，不看事；先聊姓氏、偏好和风格，想要综合平衡还是极端补一样，或者我来分析。","tags":["八字","取名","不看事"],"icon":"sparkle","badge":"只看取名","leadTime":"先聊取名需求"},{"id":"s_liuyao","categoryId":"fun","name":"熊仔帮你算六爻","price":"免费","unit":"次","description":"点「问一卦」摇六爻，熊仔给你一句轻松解读，纯属娱乐。","tags":["六爻","免费","娱乐"],"icon":"moon","badge":"娱乐免费","leadTime":"随时来一卦"}],"works":[{"id":"w_song_1931624658","title":"城翊｜底牌","tag":"作词","audio":"","link":"https://music.163.com/#/song?id=1931624658","desc":"往期作词作品，点「看作品」收听。"},{"id":"w_song_3385824232","title":"青春赞歌（Chinese Ver.）","tag":"作词","audio":"","link":"https://music.163.com/#/song?id=3385824232","desc":"往期作词作品，点「看作品」收听。"},{"id":"w_song_3465310827","title":"锦堂秋","tag":"作曲","audio":"","link":"https://music.163.com/#/song?id=3465310827","desc":"往期作曲作品，点「看作品」收听。"},{"id":"w_song_3474631471","title":"旧宅谣","tag":"作曲","audio":"","link":"https://music.163.com/#/song?id=3474631471","desc":"往期作曲作品，点「看作品」收听。"},{"id":"w_yaojin_music","title":"曜槿Solva · 网易云音乐","tag":"主页","audio":"","link":"https://music.163.com/#/artist?id=47606862","desc":"50 首歌曲 · 24 张专辑，慢慢听。"}],"queue":[{"id":"q_3","client":"lo","priority":1,"orderedAt":"","createdAt":1,"note":"后期","status":"done"},{"id":"q_my8v1ecygy5x","client":"QIao","priority":2,"orderedAt":"","createdAt":1798653789919,"note":"日语词","status":"done"}],"saleItems":[]};
 window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":false};</script><script>
 /*
  * 特调杂货铺 · 单文件小铺（官网式分页版）
@@ -5891,8 +5988,8 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         tags: ['八字', '取名', '不看事'], icon: 'sparkle', badge: '只看取名', leadTime: '先聊取名需求'
       },
       {
-        id: 's_liuyao', categoryId: 'fun', name: '鼠鼠帮你算六爻', price: '免费', unit: '次',
-        description: '点「问一卦」摇六爻，鼠鼠给你一句轻松解读，纯属娱乐。',
+        id: 's_liuyao', categoryId: 'fun', name: '熊仔帮你算六爻', price: '免费', unit: '次',
+        description: '点「问一卦」摇六爻，熊仔给你一句轻松解读，纯属娱乐。',
         tags: ['六爻', '免费', '娱乐'], icon: 'moon', badge: '娱乐免费', leadTime: '随时来一卦'
       }
     ],
@@ -6396,6 +6493,8 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     const homeAvatar = $('#homeAvatar');
     if (headerAvatar) headerAvatar.innerHTML = avatarInner(shop.avatar);
     if (homeAvatar) homeAvatar.innerHTML = avatarInner(shop.avatar);
+    const queueMeAvatar = $('#queueMeAvatar');
+    if (queueMeAvatar) queueMeAvatar.innerHTML = avatarInner(shop.avatar);
     const pill = $('#statusPill');
     if (pill) {
       pill.classList.toggle('is-closed', !shop.isOpen);
@@ -6495,7 +6594,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     const personaHTML =
       '<button class="persona-card' + (persona === 'mouse' ? ' is-active' : '') + '" type="button" data-action="persona" data-persona="mouse" aria-pressed="' + (persona === 'mouse') + '">' +
         '<span class="persona-avatar persona-avatar-mouse" aria-hidden="true"></span>' +
-        '<span class="persona-copy"><strong>鼠鼠</strong><small>' + esc(mouseSub) + '</small></span>' +
+        '<span class="persona-copy"><strong>熊仔</strong><small>' + esc(mouseSub) + '</small></span>' +
         '<span class="persona-count">' + mouseCount + '</span>' +
       '</button>' +
       '<button class="persona-card' + (persona === 'me' ? ' is-active' : '') + '" type="button" data-action="persona" data-persona="me" aria-pressed="' + (persona === 'me') + '">' +
@@ -6507,7 +6606,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     if (pSwitch) pSwitch.innerHTML = personaHTML;
 
     const subEl = $('#servicesSub');
-    if (subEl) subEl.textContent = (persona === 'mouse' ? '鼠鼠 · ' : '夏安 · ') + personaCats.map(function (c) { return c.name; }).join(' / ');
+    if (subEl) subEl.textContent = (persona === 'mouse' ? '熊仔 · ' : '夏安 · ') + personaCats.map(function (c) { return c.name; }).join(' / ');
 
     let filterHTML = '<button class="filter-btn' + (state.filter === 'all' ? ' is-active' : '') + '" type="button" data-action="filter" data-filter="all" aria-pressed="' + (state.filter === 'all') + '">全部 <span class="count">' + pool.length + '</span></button>';
     personaCats.forEach(function (cat) {
@@ -7076,7 +7175,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         return '<figure class="sale-page-card"><img src="' + esc(src) + '" alt="' + esc(item.title) + ' 第 ' + (i + 1) + ' 页" draggable="false"><figcaption class="sale-page-no">' + (i + 1) + ' / ' + pages.length + '</figcaption></figure>';
       }).join('') + '</div>';
     } else {
-      pagesHTML = '<p class="sale-reader-empty">' + esc(item.summary || '详情还在整理，喜欢可以先来问鼠鼠。') + '</p>';
+      pagesHTML = '<p class="sale-reader-empty">' + esc(item.summary || '详情还在整理，喜欢可以先来问熊仔。') + '</p>';
     }
     const body = '<div class="sale-reader" id="saleReader">' + readerTop + pagesHTML +
       '<div class="sale-reader-foot"><span>请勿搬运</span><span>' + (pages.length ? pages.length + ' 页' : '待补充') + '</span></div>' +
@@ -7242,6 +7341,8 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
   const QUEUE_PREVIEW_LIMIT = 15;
   function renderQueue() {
     const queue = state.data.queue;
+    const queuePeople = $('#queuePeople');
+    if (queuePeople) queuePeople.classList.toggle('is-idle', !queue.length);
     if (!queue.length) {
       $('#queueList').innerHTML = '<div class="empty-state">' + bowSvg('empty-bow') +
         '<h3>排单表还是空的</h3><p>' + (state.owner ? '点上面的「排单」把下单的单主添进来吧。' : '店主还没贴出最近的排单，可以先来问问档期。') + '</p>' +
@@ -8037,7 +8138,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     });
   }
 
-  /* ===== 娱乐：鼠鼠帮你算六爻 ===== */
+  /* ===== 娱乐：熊仔帮你算六爻 ===== */
   const TRIGRAMS = {
     7: { name: '乾', symbol: '☰', image: '天' },
     3: { name: '兑', symbol: '☱', image: '泽' },
@@ -8137,7 +8238,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
 
   function openDivinationModal() {
     const body = '<div class="divination-lead">' + MOUSE_MASCOT_SVG +
-        '<div class="divination-bubble"><strong>鼠鼠，帮我摇一卦吧</strong><span>娱乐免费，摇六次铜钱成一卦。心里默念问题，或者写在下面。</span></div>' +
+        '<div class="divination-bubble"><strong>熊仔，帮我摇一卦吧</strong><span>娱乐免费，摇六次铜钱成一卦。心里默念问题，或者写在下面。</span></div>' +
       '</div>' +
       '<div class="field"><label for="divQuestion">想问的事 <span class="hint">可不填，只在本页使用</span></label>' +
         '<input class="input" id="divQuestion" maxlength="40" placeholder="比如：这周适合开始新计划吗？" autofocus></div>' +
@@ -8146,11 +8247,11 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     const foot = '<button class="btn btn-ghost btn-sm" type="button" data-modal-close>先不摇</button>' +
       '<button class="btn btn-primary btn-sm" type="button" id="castDivinationBtn" data-action="cast-divination">摇六爻</button>';
     openModal(modalShell({
-      title: '鼠鼠帮你算六爻',
+      title: '熊仔帮你算六爻',
       desc: '娱乐免费 · 心里想一件事，点一下摇卦。纯属娱乐，不替你做决定。',
       body: body,
       foot: foot
-    }), { label: '鼠鼠六爻（娱乐）' });
+    }), { label: '熊仔六爻（娱乐）' });
   }
 
   function drawCoin() {
@@ -8171,7 +8272,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     for (let i = 3; i < 6; i++) { if (lines[i] % 2 === 1) upperBits |= (1 << (i - 3)); }
     const upper = TRIGRAMS[upperBits] || TRIGRAMS[0];
     const lower = TRIGRAMS[lowerBits] || TRIGRAMS[0];
-    const hex = HEXAGRAMS[upper.name + lower.name] || { no: 0, name: '未知卦', reading: '鼠鼠也没见过这一卦，换一卦再试试吧。' };
+    const hex = HEXAGRAMS[upper.name + lower.name] || { no: 0, name: '未知卦', reading: '熊仔也没见过这一卦，换一卦再试试吧。' };
     return { upper: upper, lower: lower, hex: hex };
   }
 
@@ -8211,15 +8312,15 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
           '<span class="hex-trigram">动爻 ' + (movingCount ? movingCount + ' 爻' : '无') + '</span>' +
         '</div>' +
         (changedDiff ? '<div class="hex-change">之卦：第 ' + changed.hex.no + ' 卦 · ' + changed.hex.name + '</div>' : '') +
-        '<p class="hex-reading"><b>本卦 · 鼠鼠说：</b>' + esc(primary.hex.reading) + '</p>' +
-        (changedDiff ? '<p class="hex-reading"><b>变卦 · 鼠鼠说：</b>' + esc(changed.hex.reading) + '</p>' : '') +
+        '<p class="hex-reading"><b>本卦 · 熊仔说：</b>' + esc(primary.hex.reading) + '</p>' +
+        (changedDiff ? '<p class="hex-reading"><b>变卦 · 熊仔说：</b>' + esc(changed.hex.reading) + '</p>' : '') +
       '</div>' +
       '<p class="divination-footnote">' + (question ? '你问的是：「' + esc(question) + '」。' : '') +
-        '鼠鼠只是陪你玩一卦，答案还是在你手里。</p>';
+        '熊仔只是陪你玩一卦，答案还是在你手里。</p>';
     board.innerHTML = html;
     const bubbleTitle = $('.divination-bubble strong');
     const bubbleText = $('.divination-bubble span');
-    if (bubbleTitle) bubbleTitle.textContent = '鼠鼠摇完啦，第 ' + primary.hex.no + ' 卦';
+    if (bubbleTitle) bubbleTitle.textContent = '熊仔摇完啦，第 ' + primary.hex.no + ' 卦';
     if (bubbleText) bubbleText.textContent = '六爻从下往上排，最上面一爻是上爻。想再玩一次就点下面按钮。';
     const btn = $('#castDivinationBtn');
     if (btn) btn.textContent = '再摇一卦';
