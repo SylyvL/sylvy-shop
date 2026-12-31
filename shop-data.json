@@ -326,7 +326,8 @@
         "orderedAt": "",
         "createdAt": 1,
         "note": "后期",
-        "status": "done"
+        "status": "done",
+        "assignee": "me"
       },
       {
         "id": "q_my8v1ecygy5x",
@@ -335,7 +336,8 @@
         "orderedAt": "",
         "createdAt": 1798653789919,
         "note": "日语词",
-        "status": "done"
+        "status": "done",
+        "assignee": "me"
       }
     ],
     "saleItems": []
