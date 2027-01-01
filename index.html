@@ -8633,6 +8633,11 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     if (/Failed to fetch|NetworkError|Load failed|abort|timeout/i.test(msg)) return '网络连不上 GitHub，请检查网络后再试';
     return msg || '未知错误';
   }
+  function notifyParentPublish(result) {
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'sylvy:shop:publish-result', payload: result }, '*');
+    } catch (err) { /* ignore */ }
+  }
   function openPublishTokenModal(message) {
     const body = '<p class="hint-box">第一次发布需要填一次 GitHub 令牌。请只创建 <strong>Fine-grained token</strong>，只授权 <code>SylyvL/sylvy-shop</code> 这个仓库，权限只勾选 <strong>Contents: Read and write</strong>。令牌只保存在这台手机的浏览器里，不会写进页面。</p>' +
       '<div class="field"><label for="ghTokenInput">GitHub 令牌</label><input class="input" id="ghTokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..."></div>' +
@@ -8654,16 +8659,17 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     });
   }
   function requestPublishOnline() {
-    if (publishingOnline) return;
+    if (publishingOnline) return { ok: false, busy: true };
     const token = getGhToken();
-    if (!token) { openPublishTokenModal(''); return; }
-    publishToGithub(token);
+    if (!token) { openPublishTokenModal(''); return { ok: false, needsToken: true }; }
+    return publishToGithub(token);
   }
   async function publishToGithub(token) {
-    if (publishingOnline) return;
+    if (publishingOnline) return { ok: false, busy: true };
     publishingOnline = true;
     const btn = document.querySelector('[data-action="publish-online"]');
     if (btn) { btn.disabled = true; btn.textContent = '发布中…'; }
+    let result = { ok: false, error: '未知错误' };
     try {
       const payload = exportPayload();
       const jsonText = JSON.stringify(payload, null, 2);
@@ -8697,19 +8703,26 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         err.status = putRes.status;
         throw err;
       }
+      result = { ok: true, url: GH_PUBLISH.pagesUrl };
       showToast('已发布上线，稍等片刻刷新线上页面即可看到');
+      notifyParentPublish(result);
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
         setGhToken('');
         showToast('令牌无效或没有写入权限，请重新填写');
         openPublishTokenModal('令牌无效或没有权限，请重新填写。');
+        result = { ok: false, error: '令牌无效或没有写入权限' };
       } else {
-        showToast('发布失败：' + networkErrorText(err));
+        const msg = networkErrorText(err);
+        showToast('发布失败：' + msg);
+        result = { ok: false, error: msg };
       }
+      notifyParentPublish(result);
     } finally {
       publishingOnline = false;
       if (btn) { btn.disabled = false; btn.textContent = '发布上线'; }
     }
+    return result;
   }
 
   async function fetchPublishedPayload() {
@@ -8757,6 +8770,8 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     getData: function () { return clone(state.data); },
     getDefaultData: function () { return clone(DEFAULT_DATA); },
     setData: function (data, options) { return applyIncomingData(data, options || {}); },
+    publishOnline: function () { return requestPublishOnline(); },
+    syncOnline: function () { return syncPublishedData(true); },
     resetData: function (options) {
       const opts = options || {};
       stopWorkPlayback(false);
