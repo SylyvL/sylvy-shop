@@ -5654,6 +5654,7 @@ body.owner-mode .page-services .svc-card { padding-bottom: 44px; }
 <div class="owner-bar" id="ownerBar" aria-label="小铺布置工具" hidden="">
   <div class="owner-bar-inner">
     <span class="owner-label">正在布置</span>
+    <button class="mini-btn" type="button" data-action="sync-online">同步线上</button>
     <button class="mini-btn publish" type="button" data-action="publish-online">发布上线</button>
     <button class="btn btn-primary btn-sm" type="button" data-action="add-service">＋ 新增业务</button>
     <button class="mini-btn" type="button" data-action="manage-cats">分类</button>
@@ -8451,6 +8452,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
       'toggle-queue-all': function () { state.queueExpanded = !state.queueExpanded; renderQueue(); },
       'edit-shop': function () { openShopModal(); },
       'exit-owner': function () { exitOwner(); },
+      'sync-online': function () { syncPublishedData(true); },
       'publish-online': function () { requestPublishOnline(); },
       'export': function () { openExportModal(); },
       'import': function () { openImportModal(); },
@@ -8609,9 +8611,14 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
 
 
   /* ===== 手机布置：读取线上数据 + 直接发布到 GitHub Pages 数据文件 ===== */
-  const GH_PUBLISH = { owner: 'SylyvL', repo: 'sylvy-shop', branch: 'main', file: 'shop-data.json' };
+  const GH_PUBLISH = { owner: 'SylyvL', repo: 'sylvy-shop', branch: 'main', file: 'shop-data.json', pagesUrl: 'https://sylyvl.github.io/sylvy-shop/' };
   const GH_TOKEN_KEY = 'sylvy.specialShop.ghToken';
+  const GH_REMOTE_URLS = [
+    'https://raw.githubusercontent.com/SylyvL/sylvy-shop/main/shop-data.json',
+    'https://sylyvl.github.io/sylvy-shop/shop-data.json'
+  ];
   let publishingOnline = false;
+  let syncingOnline = false;
 
   function getGhToken() {
     try { return window.localStorage.getItem(GH_TOKEN_KEY) || ''; } catch (err) { return ''; }
@@ -8627,6 +8634,18 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     let binary = '';
     for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
     return btoa(binary);
+  }
+  function fetchWithTimeout(url, options, ms) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(function () { ctrl.abort(); }, ms || 15000);
+    const opts = Object.assign({}, options || {}, { signal: ctrl.signal });
+    return fetch(url, opts).then(function (res) { window.clearTimeout(timer); return res; }, function (err) { window.clearTimeout(timer); throw err; });
+  }
+  function networkErrorText(err) {
+    const msg = String((err && err.message) || err || '');
+    if (/Failed to fetch|NetworkError|Load failed|abort|timeout/i.test(msg)) return '网络连不上 GitHub，请检查网络后再试';
+    return msg || '未知错误';
   }
   function openPublishTokenModal(message) {
     const body = '<p class="hint-box">第一次发布需要填一次 GitHub 令牌。请只创建 <strong>Fine-grained token</strong>，只授权 <code>SylyvL/sylvy-shop</code> 这个仓库，权限只勾选 <strong>Contents: Read and write</strong>。令牌只保存在这台手机的浏览器里，不会写进页面。</p>' +
@@ -8658,7 +8677,6 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     if (publishingOnline) return;
     publishingOnline = true;
     const btn = document.querySelector('[data-action="publish-online"]');
-    const oldLabel = btn ? btn.textContent : '发布上线';
     if (btn) { btn.disabled = true; btn.textContent = '发布中…'; }
     try {
       const payload = exportPayload();
@@ -8670,7 +8688,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         'Content-Type': 'application/json'
       };
       let sha = '';
-      const metaRes = await fetch(apiBase + '?ref=' + GH_PUBLISH.branch + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
+      const metaRes = await fetchWithTimeout(apiBase + '?ref=' + GH_PUBLISH.branch + '&t=' + Date.now(), { headers: headers, cache: 'no-store' }, 20000);
       if (metaRes.ok) {
         const meta = await metaRes.json();
         sha = meta && meta.sha ? meta.sha : '';
@@ -8685,7 +8703,7 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         branch: GH_PUBLISH.branch
       };
       if (sha) putBody.sha = sha;
-      const putRes = await fetch(apiBase, { method: 'PUT', headers: headers, body: JSON.stringify(putBody) });
+      const putRes = await fetchWithTimeout(apiBase, { method: 'PUT', headers: headers, body: JSON.stringify(putBody) }, 30000);
       let putJson = null;
       try { putJson = await putRes.json(); } catch (err) { putJson = null; }
       if (!putRes.ok) {
@@ -8693,14 +8711,14 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         err.status = putRes.status;
         throw err;
       }
-      showToast('已发布上线，约 1 分钟后刷新线上页面生效');
+      showToast('已发布上线，稍等片刻刷新线上页面即可看到');
     } catch (err) {
       if (err && (err.status === 401 || err.status === 403)) {
         setGhToken('');
         showToast('令牌无效或没有写入权限，请重新填写');
         openPublishTokenModal('令牌无效或没有权限，请重新填写。');
       } else {
-        showToast('发布失败：' + String((err && err.message) || err));
+        showToast('发布失败：' + networkErrorText(err));
       }
     } finally {
       publishingOnline = false;
@@ -8708,17 +8726,44 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     }
   }
 
-  function loadPublishedData() {
-    if (!/^https?:$/.test(window.location.protocol)) return;
-    fetch('./' + GH_PUBLISH.file + '?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (res) { if (!res.ok) throw new Error('no remote data'); return res.json(); })
-      .then(function (payload) {
-        const data = (payload && payload.data && typeof payload.data === 'object') ? payload.data : payload;
-        if (!data || typeof data !== 'object' || !data.shop || !Array.isArray(data.services)) return;
-        applyIncomingData(data, { persist: true, silent: true, source: 'remote' });
-      })
-      .catch(function () { /* 离线或本地预览时继续用内联数据 */ });
+  async function fetchPublishedPayload() {
+    const urls = GH_REMOTE_URLS.slice();
+    const nativeShell = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    if (!nativeShell) urls.push('./' + GH_PUBLISH.file);
+    let lastErr = null;
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const sep = urls[i].indexOf('?') === -1 ? '?' : '&';
+        const res = await fetchWithTimeout(urls[i] + sep + 't=' + Date.now(), { cache: 'no-store' }, 12000);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } catch (err) { lastErr = err; }
+    }
+    throw lastErr || new Error('没有可用的线上数据');
   }
+
+  async function syncPublishedData(manual) {
+    if (syncingOnline) return false;
+    if (!/^https?:$/.test(window.location.protocol)) return false;
+    syncingOnline = true;
+    const btn = manual ? document.querySelector('[data-action="sync-online"]') : null;
+    if (btn) { btn.disabled = true; btn.textContent = '同步中…'; }
+    try {
+      const payload = await fetchPublishedPayload();
+      const data = (payload && payload.data && typeof payload.data === 'object') ? payload.data : payload;
+      if (!data || typeof data !== 'object' || !data.shop || !Array.isArray(data.services)) throw new Error('线上数据格式不正确');
+      applyIncomingData(data, { persist: true, silent: true, source: 'remote' });
+      if (manual) showToast('已同步线上最新数据');
+      return true;
+    } catch (err) {
+      if (manual) showToast('同步失败：' + networkErrorText(err));
+      return false;
+    } finally {
+      syncingOnline = false;
+      if (btn) { btn.disabled = false; btn.textContent = '同步线上'; }
+    }
+  }
+  function loadPublishedData() { return syncPublishedData(false); }
 
   window.SylvyShop = {
     version: APP_VERSION,
