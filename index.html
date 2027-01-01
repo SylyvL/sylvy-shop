@@ -5162,6 +5162,20 @@ select:focus-visible,
   .page-services .svc-price { font-size: 17px !important; }
 }
 
+/* 手机端业务列表内部滚动：内容再长也能滑到底，最后一项不被底栏遮住 */
+@media (max-width: 720px) {
+  .page-services .page-inner {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .page-services .page-inner::-webkit-scrollbar { display: none; }
+  body.owner-mode .page-services .page-inner { padding-bottom: 14px; }
+}
+
 /* ============================================================
    店主布置模式：手机底部工具条与编辑控件
    ============================================================ */
