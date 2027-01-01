@@ -1,7 +1,7 @@
 {
   "app": "sylvy-special-shop",
   "schema": 5,
-  "exportedAt": "2027-01-01T15:54:23.047Z",
+  "exportedAt": "2027-01-01T15:58:59.080Z",
   "data": {
     "schema": 5,
     "shop": {
@@ -274,6 +274,20 @@
         "icon": "moon",
         "badge": "娱乐免费",
         "leadTime": "随时来一卦"
+      },
+      {
+        "id": "s_myd6eyxmmqc4",
+        "categoryId": "sound",
+        "name": "上传歌曲/代传",
+        "price": "3",
+        "unit": "份",
+        "description": "用自己号代传3r/首 做lrc15r\n用我的号代传35r/首 包lrc/可修改信息3次 （注意是拿我自己的号帮你传你的作品）\n入库90r （暂时不接）",
+        "tags": [
+          "上传"
+        ],
+        "icon": "sparkle",
+        "badge": "",
+        "leadTime": "聊后确认档期"
       }
     ],
     "works": [
