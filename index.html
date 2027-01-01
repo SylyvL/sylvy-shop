@@ -8628,6 +8628,47 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     const opts = Object.assign({}, options || {}, { signal: ctrl.signal });
     return fetch(url, opts).then(function (res) { window.clearTimeout(timer); return res; }, function (err) { window.clearTimeout(timer); throw err; });
   }
+  function githubRequestViaWorker(url, options, ms) {
+    return new Promise(function (resolve, reject) {
+      var src = [
+        'self.onmessage = function (e) {',
+        '  var d = e.data;',
+        '  fetch(d.url, d.options).then(function (r) {',
+        '    return r.text().then(function (t) { postMessage({ status: r.status, ok: r.ok, text: t }); });',
+        '  }).catch(function (err) { postMessage({ error: String((err && err.message) || err) }); });',
+        '};'
+      ].join('\n');
+      var blobUrl = '';
+      var worker = null;
+      try {
+        blobUrl = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
+        worker = new Worker(blobUrl);
+      } catch (e) {
+        reject(new Error('worker unsupported'));
+        return;
+      }
+      var settled = false;
+      var timer = 0;
+      function finish(fn, value) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        try { worker.terminate(); } catch (e) {}
+        try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+        fn(value);
+      }
+      timer = window.setTimeout(function () { finish(reject, new Error('timeout')); }, ms || 30000);
+      worker.onmessage = function (ev) {
+        var d = (ev && ev.data) || {};
+        if (d.error) { finish(reject, new Error(d.error)); return; }
+        finish(resolve, { status: d.status, ok: d.ok, text: d.text || '' });
+      };
+      worker.onerror = function (ev) {
+        finish(reject, new Error((ev && ev.message) || 'worker error'));
+      };
+      worker.postMessage({ url: url, options: options || {} });
+    });
+  }
   function networkErrorText(err) {
     const msg = String((err && err.message) || err || '');
     if (/Failed to fetch|NetworkError|Load failed|abort|timeout/i.test(msg)) return '网络连不上 GitHub，请检查网络后再试';
@@ -8680,9 +8721,10 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         'Content-Type': 'application/json'
       };
       let sha = '';
-      const metaRes = await fetchWithTimeout(apiBase + '?ref=' + GH_PUBLISH.branch + '&t=' + Date.now(), { headers: headers, cache: 'no-store' }, 20000);
+      const metaRes = await githubRequestViaWorker(apiBase + '?ref=' + GH_PUBLISH.branch + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
       if (metaRes.ok) {
-        const meta = await metaRes.json();
+        let meta = null;
+        try { meta = JSON.parse(metaRes.text || '{}'); } catch (err) { meta = null; }
         sha = meta && meta.sha ? meta.sha : '';
       } else if (metaRes.status !== 404) {
         const err = new Error('读取线上数据失败（' + metaRes.status + '）');
@@ -8695,9 +8737,9 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
         branch: GH_PUBLISH.branch
       };
       if (sha) putBody.sha = sha;
-      const putRes = await fetchWithTimeout(apiBase, { method: 'PUT', headers: headers, body: JSON.stringify(putBody) }, 30000);
+      const putRes = await githubRequestViaWorker(apiBase, { method: 'PUT', headers: headers, body: JSON.stringify(putBody) });
       let putJson = null;
-      try { putJson = await putRes.json(); } catch (err) { putJson = null; }
+      try { putJson = JSON.parse(putRes.text || '{}'); } catch (err) { putJson = null; }
       if (!putRes.ok) {
         const err = new Error((putJson && putJson.message) || ('GitHub 发布失败（' + putRes.status + '）'));
         err.status = putRes.status;
@@ -8733,9 +8775,18 @@ window.SYLVY_SHOP_CONFIG = {"persist":true,"autoPostMessage":true,"lockEditing":
     for (let i = 0; i < urls.length; i++) {
       try {
         const sep = urls[i].indexOf('?') === -1 ? '?' : '&';
-        const res = await fetchWithTimeout(urls[i] + sep + 't=' + Date.now(), { cache: 'no-store' }, 12000);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.json();
+        const fullUrl = urls[i] + sep + 't=' + Date.now();
+        let text = '';
+        if (/^https?:/i.test(fullUrl)) {
+          const res = await githubRequestViaWorker(fullUrl, { cache: 'no-store' }, 15000);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          text = res.text || '';
+        } else {
+          const res = await fetchWithTimeout(fullUrl, { cache: 'no-store' }, 12000);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          text = await res.text();
+        }
+        return JSON.parse(text);
       } catch (err) { lastErr = err; }
     }
     throw lastErr || new Error('没有可用的线上数据');
